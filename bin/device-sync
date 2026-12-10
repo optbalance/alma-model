@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Pull alma and write the global prompt and skills for every tool in global/rulesync.jsonc.
+set -euo pipefail
+
+alma=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
+git -C "$alma" pull --ff-only
+
+# rulesync overwrites these without a backup. Add a path here when adding a target.
+prompts=("$HOME/.claude/CLAUDE.md" "$HOME/.gemini/GEMINI.md")
+suffix=".bak-$(date +%Y%m%d-%H%M%S)"
+for f in "${prompts[@]}"; do
+  if [[ -f $f ]]; then cp -p "$f" "$f$suffix"; fi
+done
+
+cd "$alma/global"
+"$alma/bin/rulesync" generate
+
+# Keep a backup only if the prompt changed.
+for f in "${prompts[@]}"; do
+  if [[ -f $f$suffix ]]; then
+    if cmp -s "$f" "$f$suffix"; then rm "$f$suffix"; else echo "Previous version saved: $f$suffix"; fi
+  fi
+done

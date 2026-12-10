@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Fetch the latest presets listed in ./rulesync.jsonc and regenerate the tool files.
+set -euo pipefail
+
+bin=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+if [[ ! -f rulesync.jsonc ]]; then
+  echo "No rulesync.jsonc here. Run project-init <preset>... in the project root." >&2
+  exit 1
+fi
+"$bin/rulesync" install --update
+"$bin/rulesync" generate

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Write rulesync.jsonc for the chosen presets in the current directory, then sync.
+set -euo pipefail
+
+alma=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
+
+if [[ $# -eq 0 ]]; then
+  echo "Usage: project-init <preset>..." >&2
+  echo "Presets: $(ls "$alma/presets" | xargs)" >&2
+  exit 2
+fi
+if [[ -e rulesync.jsonc ]]; then
+  echo "rulesync.jsonc already exists. Edit its sources, then run project-sync." >&2
+  exit 1
+fi
+url=$(git -C "$alma" remote get-url origin) || {
+  echo "alma has no 'origin' remote. Projects fetch presets from it, so push alma first." >&2
+  exit 1
+}
+
+entries=()
+for name in "$@"; do
+  dir="$alma/presets/$name"
+  fields=""
+  if [[ -d $dir/rules ]]; then fields+=", \"rules\": [\"*\"], \"rulesPath\": \"presets/$name/rules\""; fi
+  if [[ -d $dir/skills ]]; then fields+=", \"skills\": [\"*\"], \"path\": \"presets/$name/skills\""; fi
+  if [[ ! $name =~ ^[A-Za-z0-9_-]+$ || -z $fields ]]; then
+    echo "Unknown or empty preset: $name. Presets: $(ls "$alma/presets" | xargs)" >&2
+    exit 1
+  fi
+  entries+=("    { \"source\": \"$url\", \"transport\": \"git\"$fields }")
+done
+
+{
+  echo '{'
+  echo '  "targets": ["claudecode", "antigravity-cli"],'
+  echo '  "features": ["rules", "skills"],'
+  echo '  "delete": false,'
+  echo '  "sources": ['
+  printf '%s\n' "${entries[@]}" | sed '$!s/$/,/'
+  echo '  ]'
+  echo '}'
+} > rulesync.jsonc
+
+exec "$alma/bin/project-sync"

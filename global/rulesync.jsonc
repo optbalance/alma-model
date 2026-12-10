@@ -1,0 +1,7 @@
+{
+  "global": true,
+  "targets": ["claudecode", "antigravity-cli"],
+  "features": ["rules", "skills"],
+  // Keep false: true removes global skills that rulesync did not create.
+  "delete": false
+}

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Run the pinned rulesync version. This is the only place the version is set.
+exec npx --yes rulesync@44.0.0 "$@"
