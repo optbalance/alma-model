@@ -7,7 +7,7 @@ Needs git, Node.js (`npx`) and `bin/` on your `PATH`.
 
 ## Layout
 
-- `global/`: the prompt (`.rulesync/rules/root.md`) and skills (`.rulesync/skills/<name>/SKILL.md`)
+- `global/`: the prompt (`.rulesync/rules/root.md`), global rules (`.rulesync/rules/<name>.md`) and skills (`.rulesync/skills/<name>/SKILL.md`)
   wanted on every device.
 - `presets/<name>/rules/*.md`, `presets/<name>/skills/<skill>/SKILL.md`: sets picked per project.
 - `bin/`: shortcuts for rulesync commands.
