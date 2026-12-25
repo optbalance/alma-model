@@ -11,6 +11,8 @@ Needs git, Node.js (`npx`) and `bin/` on your `PATH`.
   wanted on every device.
 - `presets/<name>/rules/*.md`, `presets/<name>/skills/<skill>/SKILL.md`: sets picked per project.
 - `bin/`: shortcuts for rulesync commands.
+- `prompts/<name>.md`: one-off task prompts to paste into an agent by hand (e.g. setting up a status
+  bar). rulesync and the scripts don't read this folder.
 
 ## Commands
 

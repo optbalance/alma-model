@@ -5,12 +5,11 @@ globs: ["**/*.java", "**/*.kt", "**/*.kts", "**/*.gradle", "**/*.py", "**/*.js",
 ---
 # Code comments
 
-Do not write comments in code unless the user asks for them. Code is not documentation:
-explain things through clear names and small methods, and explain your changes in the chat or
-the commit message, not in the code.
+Writing comments is forbidden in code unless the user asks for them. 
+Explain things through clear names and small methods, and explain your changes in the chat.
 
 This covers every kind of comment: inline, block, doc comments (Javadoc, docstrings, JSDoc),
 section dividers and notes about what was changed.
 
-Leave existing comments as they are. Do not delete or rewrite them unless asked, except when
-the code they describe changes and they would become wrong: then update them.
+Leave existing comments as they are unless asked opposite.
+When the code, comments describe, changes and comments would become wrong: then update the wrong comment.
