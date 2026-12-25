@@ -39,16 +39,16 @@ to show the layout below. If this harness has no status-bar mechanism, say so an
 ```
 Line 1: ☕ <model> · ♨ <effort/reasoning level> · 🏡 <working dir, $HOME shown as ~> · 🌿 <git branch | "no git">
 Line 2: 🪟 window  🎫 <context now> / <window size> tokens · ⟳ <context now> / <autocompact threshold | ?> before autocompact | ⟳ no autocompact · 🗜 <n> compactions
-Line 3: 🍂 step    📖 read <n> · ✎ write <n> · ✉ out <n>
-Line 4: 🧺 session 📖 read <n> · ✎ write <n> · ✉ out <n> · 👣 <steps> steps · 🪙 ≈ $<price>
+Line 3: 🍂 step    📖 read <n> · ✎ write <n> · ✉ out <n> · 👣 <steps> steps
+Line 4: 🧺 session 📖 read <n> · ✎ write <n> · ✉ out <n> · 🪙 ≈ $<price>
 ```
 
 Example:
 ```
 ☕ Opus 5.5 · ♨ medium · 🏡 ~/projects/my-app · 🌿 main
 🪟 window  🎫 50.1k / 1.0M tokens · ⟳ 50.1k / ? before autocompact · 🗜 2 compactions
-🍂 step    📖 read 48.0k · ✎ write 2.1k · ✉ out 16
-🧺 session 📖 read 556.2k · ✎ write 31.7k · ✉ out 9.0k · 👣 12 steps · 🪙 ≈ $0.32
+🍂 step    📖 read 48.0k · ✎ write 2.1k · ✉ out 16 · 👣 12 steps
+🧺 session 📖 read 556.2k · ✎ write 31.7k · ✉ out 9.0k · 🪙 ≈ $0.32
 ```
 
 Example with the auto-compaction window set explicitly (e.g. to 400k):
@@ -71,7 +71,9 @@ turned off:
 - **write** = input tokens written to the cache + uncached (fresh) input tokens.
   If the provider has no prompt caching, read = 0 and write = all input tokens; say so.
 - **out** = output tokens (including reasoning/thinking tokens if the provider counts them there).
-- **Line 3 (step)** = usage of the most recent request only.
+- **Line 3 (step)** = usage of the most recent request only, followed by the step count:
+  `👣 <steps> steps` = number of steps in the session: unique request ids (see pitfall 3),
+  including sub-agent/sidechain requests and requests made before any compaction.
 - **Line 4 (session)** = sums over every request in the session, including sub-agent/sidechain
   requests if the harness logs them separately, and including requests made before any
   compaction. Session "read" grows roughly as steps × context size, because each step re-reads
