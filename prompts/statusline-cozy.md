@@ -26,8 +26,13 @@ to show the layout below. If this harness has no status-bar mechanism, say so an
      settings command);
    - which settings change the trigger point (e.g. an explicit auto-compaction window or a
      percentage override), and whether the default trigger point is documented or exposed in
-     the status-bar input. Check your transcripts too: if past automatic compactions fired at a
-     size that doesn't match the default you derived, the default is not reliable;
+     the status-bar input;
+   - what any usage percentage in the status-bar input is relative to: the full model window or
+     the auto-compaction window. Check it against the token counts in the captured input. If it
+     is relative to the auto-compaction window, it reveals that window's size;
+   - how much the harness reserves, i.e. how far below the auto-compaction window it triggers.
+     Compare with past automatic compactions in your transcripts, but only those made by the
+     current harness version and model: defaults change between versions;
    - how a compaction (automatic or manual) is recorded in the transcript (a marker line, a
      summary entry, a new transcript file), so you can count them.
 5. Report which of the fields below are available, which can be derived, and which are
@@ -38,28 +43,28 @@ to show the layout below. If this harness has no status-bar mechanism, say so an
 
 ```
 Line 1: ☕ <model> · ♨ <effort/reasoning level> · 🏡 <working dir, $HOME shown as ~> · 🌿 <git branch | "no git">
-Line 2: 🪟 window  🎫 <context now> / <window size> tokens · ⟳ <context now> / <autocompact threshold | ?> before autocompact | ⟳ no autocompact · 🗜 <n> compactions
+Line 2: 🪟 window  🎫 <context now> / <window size> tokens · ⟳ <context now> / <~autocompact threshold | ?> before autocompact | ⟳ no autocompact · 🗜 <n> compactions
 Line 3: 🍂 step    📖 read <n> · ✎ write <n> · ✉ out <n> · 👣 <steps> steps
 Line 4: 🧺 session 📖 read <n> · ✎ write <n> · ✉ out <n> · 🪙 ≈ $<price>
 ```
 
 Example:
 ```
-☕ Opus 5.5 · ♨ medium · 🏡 ~/projects/my-app · 🌿 main
-🪟 window  🎫 50.1k / 1.0M tokens · ⟳ 50.1k / ? before autocompact · 🗜 2 compactions
+☕ Model X 1.0 · ♨ medium · 🏡 ~/projects/my-app · 🌿 main
+🪟 window  🎫 50.1k / 1.0M tokens · ⟳ 50.1k / ~367.0k before autocompact · 🗜 2 compactions
 🍂 step    📖 read 48.0k · ✎ write 2.1k · ✉ out 16 · 👣 12 steps
 🧺 session 📖 read 556.2k · ✎ write 31.7k · ✉ out 9.0k · 🪙 ≈ $0.32
 ```
 
-Example with the auto-compaction window set explicitly (e.g. to 400k):
+Example early in a session, when the threshold can't be estimated yet:
 ```
-🪟 window  🎫 50.1k / 1.0M tokens · ⟳ 50.1k / 367.0k before autocompact · 🗜 2 compactions
+🪟 window  🎫 8.0k / 1.0M tokens · ⟳ 8.0k / ? before autocompact · 🗜 0 compactions
 ```
 
 Example in a folder that is not a git repository (or on a host without git), with auto-compaction
 turned off:
 ```
-☕ Opus 5.5 · ♨ medium · 🏡 ~/scratch · 🌿 no git
+☕ Model X 1.0 · ♨ medium · 🏡 ~/scratch · 🌿 no git
 🪟 window  🎫 50.1k / 1.0M tokens · ⟳ no autocompact · 🗜 0 compactions
 ```
 
@@ -81,17 +86,24 @@ turned off:
 - **Context now** = full input of the latest request (read + write from line 3).
 - **Line 2, three separate measures. Do not mix their denominators:**
   1. **Window**: `🎫 <context now> / <window size> tokens`. Line 2 shows no percentage, no
-     progress bar and no usage-based colouring. (If you ever use the harness's own usage
-     percentage, check what it is relative to: Claude Code's `used_percentage` is not relative
-     to the full window.)
+     progress bar and no usage-based colouring.
   2. **Autocompact frame**: `⟳ <context now> / <threshold> before autocompact`, where threshold
      is the context size (in tokens) at which auto-compaction triggers. If auto-compaction is
-     turned off, show `⟳ no autocompact`. Show a number only when the threshold follows from
-     a setting the user made explicitly (e.g. an auto-compaction window or a percentage
-     override). If it is on with the harness's default trigger point, show
-     `⟳ <context now> / ? before autocompact`: the default can differ per account or plan and
-     the status bar can't see it (Claude Code, for example, compacted at ~204k on a 1M window,
-     where the commonly cited formula would give 967k). Never show a guessed number.
+     turned off, show `⟳ no autocompact`. Otherwise show an approximate threshold, prefixed
+     with `~`, from the first source that works:
+     - the threshold itself, if the harness exposes it;
+     - the auto-compaction window minus the harness's reserve. Take the window from the input
+       if it is there. If not, derive it from a usage percentage that is relative to it:
+       window ≈ context now × 100 / percentage, using the token count that percentage is based
+       on. If the percentage is a whole number, only a range is known: use the full model window
+       or the roundest size (100k, then 50k, then 10k steps) inside that range, so the number
+       doesn't jitter between refreshes;
+     - a setting the user made explicitly (an auto-compaction window or a percentage override),
+       minus the reserve where it applies.
+     If the reserve is unknown, use the window itself as the threshold and say so in your report.
+     Show `⟳ <context now> / ? before autocompact` if none of these works, or while the
+     percentage is below 5% (rounding makes the estimate too coarse). A usage percentage that is
+     relative to the full model window says nothing about the threshold; don't derive one from it.
   3. **Compactions**: `🗜 <n> compactions` = number of compactions in the current session,
      automatic and manual counted together in one counter. 0 if none happened. Show "?" if the
      harness doesn't record them in a form you can count.
@@ -156,8 +168,10 @@ turned off:
 - You have run the script against the captured real input and against a large transcript, and
   shown the rendered output (colours stripped) plus timing.
 - You have shown line 1 in a directory without git (expect "🌿 no git").
-- You have shown line 2 with the window, the autocompact frame (default "?", a number with an
-  explicit setting, and "no autocompact") and the compaction count, and stated where each value
+- You have shown line 2 with the window, the autocompact frame (`~<number>` by default, `?` early
+  in a session, and "no autocompact") and the compaction count, and stated where each value
   comes from.
+- If the threshold is derived from a percentage, you have shown that it stays the same as the
+  context grows (simulate several context sizes with their rounded percentages).
 - You have listed each field as: native / derived / unavailable, and stated the definitions you
   used for read/write if the provider's token categories differ from the ones above.
